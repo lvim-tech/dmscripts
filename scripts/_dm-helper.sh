@@ -149,3 +149,46 @@ parse_rss() {
         esac
   done
 }
+
+# https://gist.github.com/blurayne/3537d0c0536624bc03e4c7cea921c4f8
+typeof() {
+	# __ref: avoid local to overwrite global var declaration and therefore emmit wrong results!
+	local type="" resolve_ref=true __ref="" signature=() 
+	if [[ "$1" == "-f" ]]; then
+		# do not resolve reference
+		resolve_ref=false; shift;
+	fi
+	__ref="$1"
+	while [[ -z "${type}" ]] || ( ${resolve_ref} && [[ "${type}" == *n* ]] ); do		
+    # shellcheck disable=SC2207
+		IFS=$'\x20\x0a\x3d\x22' && signature=($(declare -p "$__ref" 2>/dev/null || echo "na"))
+    # shellcheck disable=SC2128
+		if [[ "${signature}" == "na" ]]; then 
+			if declare -F "$__ref" 1>/dev/null 2>&1; then
+			    if [[ -n "${type}" ]]; then
+					# a reference to a function? BAD! does not work!
+					printf "bad"
+					return 0
+				fi
+				printf "fn"
+				return 0
+			fi
+			type=""
+		else
+			type="${signature[1]}" # could be -xn!
+		fi	
+		if [[ -z "${__ref}" ]] || [[ "${type}" == "na" ]] || [[ "${type}" == "" ]]; then
+			printf "nil"
+			return 0
+		elif [[ "${type}" == *n* ]]; then 
+			__ref="${signature[4]}"
+		fi
+	done
+	case "$type" in
+		*i*) printf "int";;
+		*a*) printf "arr";;
+		*A*) printf "map";;
+		*n*) printf "ref";;
+		*) printf "str";;
+    esac
+}
