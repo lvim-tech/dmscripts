@@ -8,7 +8,7 @@
 # Contributors: n-e0
 #               Simon Ingelsson
 #               Derek Taylor
-#               Zubarev Grigoriy <thirtysix.pw>
+#               Zubarev Grigoriy <thirtysix@thirtysix.pw>
 
 # Set with the flags "-e", "-u","-o pipefail" cause the script to fail
 # if certain things happen, which is a good thing. Otherwise, we can
@@ -28,11 +28,12 @@ fi
 main() {
     # Find all 'dm-' scripts in the same directory as dm-hub, exclude current (dm-hub)
     # Pull their description and put next to their name, pipe into menu and run selected
-    find "${0%/*}" -type f -name 'dm-*' ! -name "${0##*/}" | while read -r script; do
+    script="$(find "${0%/*}" -type f -name "dm-*" ! -name "${0##*/}" | while read -r script; do
         printf '%s %s\n' "${script##*/}" "$(grep -Poim1 '^#\s*description:\s*\K(.*)$' "$script")"
-    done | column -tl2 | $MENU "Run script:" | cut -d' ' -f1 | bash
-
+    done | column -tl2 | $MENU "Run script:" | cut -d' ' -f1)"
+    # Run script respecting currently selected menu
+    exec "${0%/*}/$script" "$@"
 }
 
 MENU="$(get_menu_program "$@")"
-[[ "${BASH_SOURCE[0]}" == "${0}" ]] && main
+[[ "${BASH_SOURCE[0]}" == "${0}" ]] && main "$@"
